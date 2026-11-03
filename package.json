@@ -1,0 +1,53 @@
+{
+  "name": "vite-plugin-sspa",
+  "version": "0.1.0",
+  "description": "HTML-first public routes, app-shell fallback, optional vendor chunks, and optional gzip budget for Vite SPAs.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/splitintech/vite-plugin-sspa.git"
+  },
+  "homepage": "https://github.com/splitintech/vite-plugin-sspa",
+  "bugs": {
+    "url": "https://github.com/splitintech/vite-plugin-sspa/issues"
+  },
+  "keywords": [
+    "vite-plugin",
+    "spa",
+    "html",
+    "seo",
+    "manualChunks",
+    "gzip"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "pretest": "npm run build",
+    "test": "node --test tests/*.test.mjs",
+    "build:example": "npm run build && vite build --config examples/hello/vite.config.js"
+  },
+  "peerDependencies": {
+    "vite": ">=5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.0"
+  }
+}
