@@ -1,6 +1,6 @@
 {
   "name": "vite-plugin-sspa",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "HTML-first public routes, app-shell fallback, optional vendor chunks, and optional gzip budget for Vite SPAs.",
   "type": "module",
   "license": "MIT",

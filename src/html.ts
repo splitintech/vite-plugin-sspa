@@ -201,7 +201,8 @@ export function writeSspaShells(options: ShellWriteOptions) {
     ),
   );
 
-  for (const route of options.routes ?? []) {
+  const routes = typeof options.routes === "function" ? options.routes() : (options.routes ?? []);
+  for (const route of routes) {
     const url = route.url ?? absoluteUrl(options.origin, route.path);
     const html = applyMetadata(template, { ...route, url }, presentation);
     writeShell(options.distDir, routeShellPath(route.path), html);

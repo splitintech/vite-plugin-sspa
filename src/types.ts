@@ -29,7 +29,7 @@ export type SspaOptions = {
   fallback?: string;
   fallbackTitle?: string;
   fallbackDescription?: string;
-  routes?: SspaRoute[];
+  routes?: SspaRoute[] | (() => SspaRoute[]);
   wrapRoot?: (markup: string) => string;
   headStyle?: string;
   headStyleId?: string;
