@@ -1,5 +1,32 @@
 # vite-plugin-sspa
 
+**Give public pages useful HTML before JavaScript starts and keep one app shell for private routes.**
+
+![The built example home and About pages displayed side by side with JavaScript disabled](docs/screenshots/overview.png)
+
+*Browser capture of both generated pages. The comparison frame labels the route for each page.*
+
+[Install](#install) · [How it works](#how-it-works) · [Vite configuration](#vite-config) · [Limits](#what-this-plugin-does-not-do)
+
+## See what a visitor receives
+
+Use route-specific HTML for a public homepage, product page or About page that needs its own title and first paragraph. Keep personalized dashboard content out of the static files. Your host application must still enforce access control.
+
+After installing the checkout, run the included example.
+
+```sh
+npm run build:example
+python3 -m http.server 8080 --bind 127.0.0.1 --directory examples/hello/dist
+```
+
+1. With JavaScript disabled, open `http://127.0.0.1:8080/` and `http://127.0.0.1:8080/about/`. The pages should have different headings and descriptions.
+2. Inspect `app-shell.html`. The private fallback has an empty application root and a noindex directive. Configure your own host to route app URLs to this file.
+3. Enable JavaScript and reload. The application takes over the root. If a direct visit returns 404 while client navigation works, check your host’s file and rewrite order.
+
+Review the [example configuration](examples/hello/vite.config.js) before adding routes. Use optional vendor grouping and gzip limits when you also want to check bundle size.
+
+### Build behavior
+
 HTML-first public routes for a Vite SPA. After `vite build`, hashed assets exist; the plugin clones `dist/index.html` into per-route shells plus an `app-shell.html` fallback. This is not an SSR framework. Keep `createRoot()` (not `hydrateRoot()`) until you reconcile shell HTML.
 
 ## Install
