@@ -6,7 +6,7 @@
 
 *Browser capture of both generated pages. The comparison frame labels the route for each page.*
 
-[Install](#install) · [How it works](#how-it-works) · [Vite configuration](#vite-config) · [Limits](#what-this-plugin-does-not-do)
+[Install](#install) · [How it works](#how-it-works) · [Vite configuration](#vite-config) · [Vercel preview](examples/hello/PREVIEW.md)
 
 ## See what a visitor receives
 
@@ -19,35 +19,39 @@ npm run build:example
 python3 -m http.server 8080 --bind 127.0.0.1 --directory examples/hello/dist
 ```
 
-1. With JavaScript disabled, open `http://127.0.0.1:8080/` and `http://127.0.0.1:8080/about/`. The pages should have different headings and descriptions.
-2. Inspect `app-shell.html`. The private fallback has an empty application root and a noindex directive. Configure your own host to route app URLs to this file.
-3. Enable JavaScript and reload. The application takes over the root. If a direct visit returns 404 while client navigation works, check your host’s file and rewrite order.
+1. With JavaScript disabled, open `http://127.0.0.1:8080/`, `http://127.0.0.1:8080/about/` and `http://127.0.0.1:8080/guides/install/`. Each page has its own heading and description.
+2. Inspect `app-shell.html`. The app fallback has an empty application root and a noindex directive. Use the [preview configuration](examples/hello/PREVIEW.md) to exercise the app rewrite and missing URLs.
+3. Enable JavaScript and reload. The example mounts into the root, adds links for client navigation, and handles browser history.
 
 Review the [example configuration](examples/hello/vite.config.js) before adding routes. Use optional vendor grouping and gzip limits when you also want to check bundle size.
 
 ### Build behavior
 
-HTML-first public routes for a Vite SPA. After `vite build`, hashed assets exist; the plugin clones `dist/index.html` into per-route shells plus an `app-shell.html` fallback. This is not an SSR framework. Keep `createRoot()` (not `hydrateRoot()`) until you reconcile shell HTML.
+Use `createRoot()` to mount a React application into the example's shell. Use `hydrateRoot()` only when the generated markup matches the first client render for that route, including any data and state that affect the markup.
 
 ## Install
 
-```bash
+Install from a tarball built from the desired Git revision. The public npm registry does not currently carry version `0.1.1`.
+
+```sh
 git clone https://github.com/splitintech/vite-plugin-sspa.git
 cd vite-plugin-sspa
-npm install
+npm ci
 npm test
+npm pack
+cd /path/to/your-vite-app
+npm install /path/to/vite-plugin-sspa/vite-plugin-sspa-0.1.1.tgz
 ```
 
-Peer dependency: Vite 5 or 6.
+Use Node.js 20 or later. The package declares Vite 5 and later as peers. The preview example was qualified with Vite 6.
 
 ## How it works
 
-1. Vite emits `dist/index.html` with hashed JS/CSS.
-2. `closeBundle` writes one HTML file per `routes` entry and a `noindex` fallback with an empty `#root`.
-3. Optional `vendorChunks` names Rollup groups from `node_modules` substrings you pass in.
-4. Optional `budget.gzipBytes` walks filename literals in emitted JS and fails the build when an entry exceeds the cap. Off by default.
+1. Vite generates the entry HTML with links to its hashed JavaScript and CSS. The plugin uses that HTML to generate one document per public route and a `noindex` app shell with an empty `#root`.
+2. Each output and watch rebuild uses its current asset references. Use a clean output directory for releases so deleted routes and stale HTML are cleared.
+3. Optional `vendorChunks` names Rollup groups from `node_modules` substrings you pass in. Optional `budget.gzipBytes` walks filename literals in emitted JavaScript and fails the build when an entry exceeds the cap.
 
-Point your host’s SPA catch-all at `/app-shell.html`, not `index.html`, so authenticated URLs do not flash the home heading.
+Serve public documents and real files before rewriting known app routes to `/app-shell.html`. Keep unknown paths and missing assets as 404 responses. Configure `base` as `/` for root hosting, or set a public mount such as `/tools/`. For relative Vite bases, the plugin anchors emitted script and stylesheet URLs at the path in `origin` so they resolve on nested routes and deep app links. Use deployment-aware URLs in `rootContent` for links and media you add to the shell.
 
 ## Vite config
 
@@ -87,7 +91,7 @@ export default defineConfig({
 });
 ```
 
-`examples/hello` is the MSP: two public pages plus an `/app` URL that uses the empty fallback.
+The [hello example](examples/hello/PREVIEW.md) has three public pages and uses the empty fallback for paths under `/app`.
 
 ## What this plugin does not do
 

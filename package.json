@@ -40,7 +40,8 @@
     "build": "tsc",
     "pretest": "npm run build",
     "test": "node --test tests/*.test.mjs",
-    "build:example": "npm run build && vite build --config examples/hello/vite.config.js"
+    "build:example": "npm run build && vite build --config examples/hello/vite.config.js",
+    "prepack": "npm run build"
   },
   "peerDependencies": {
     "vite": ">=5"

@@ -173,10 +173,11 @@ export function writeShell(distDir: string, relativePath: string, html: string) 
 }
 
 export function routeShellPath(path: string) {
-  return path === "/" ? "index.html" : `${path.replace(/^\//, "")}/index.html`;
+  const directory = path.replace(/^\/+|\/+$/g, "");
+  return directory ? `${directory}/index.html` : "index.html";
 }
 
-export function writeSspaShells(options: ShellWriteOptions) {
+export function renderSspaShells(options: Omit<ShellWriteOptions, "distDir">) {
   const fallbackName = options.fallback ?? DEFAULT_FALLBACK;
   const presentation = {
     origin: options.origin,
@@ -187,8 +188,8 @@ export function writeSspaShells(options: ShellWriteOptions) {
   };
   const template = normalizeTemplate(options.template, options.headStyleId);
 
-  writeShell(
-    options.distDir,
+  const shells = new Map<string, string>();
+  shells.set(
     fallbackName,
     removeCanonicalAndOgUrl(
       applyMetadata(template, {
@@ -205,6 +206,13 @@ export function writeSspaShells(options: ShellWriteOptions) {
   for (const route of routes) {
     const url = route.url ?? absoluteUrl(options.origin, route.path);
     const html = applyMetadata(template, { ...route, url }, presentation);
-    writeShell(options.distDir, routeShellPath(route.path), html);
+    shells.set(routeShellPath(route.path), html);
+  }
+  return shells;
+}
+
+export function writeSspaShells(options: ShellWriteOptions) {
+  for (const [fileName, html] of renderSspaShells(options)) {
+    writeShell(options.distDir, fileName, html);
   }
 }

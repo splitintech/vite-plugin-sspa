@@ -26,6 +26,12 @@ export default defineConfig({
           description: "Public about",
           rootContent: "<main><h1>About</h1><p>A real heading before JavaScript.</p></main>",
         },
+        {
+          path: "/guides/install",
+          title: "Install",
+          description: "A nested direct visit",
+          rootContent: "<main><h1>Install</h1><p>Open the installation guide.</p></main>",
+        },
       ],
       vendorChunks: {
         vendor: ["/node_modules/"],
