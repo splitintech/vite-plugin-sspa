@@ -1,10 +1,10 @@
-import { existsSync, readFileSync } from "node:fs";
-import { isAbsolute, join, resolve } from "node:path";
+import { statSync } from "node:fs";
+import { join } from "node:path";
 import type { Plugin, ResolvedConfig } from "vite";
 
 import { assertGzipBudget } from "./budget.js";
 import { vendorChunkFn } from "./chunks.js";
-import { DEFAULT_FALLBACK, normalizeTemplate, writeSspaShells } from "./html.js";
+import { renderSspaShells } from "./html.js";
 import type { SspaOptions } from "./types.js";
 
 export type { GzipBudget, OgImage, ShellWriteOptions, SspaOptions, SspaRoute } from "./types.js";
@@ -25,30 +25,8 @@ export {
 export { vendorChunkFn } from "./chunks.js";
 export { assertGzipBudget, loadedFiles } from "./budget.js";
 
-function distDirOf(config: ResolvedConfig, outputDir?: string) {
-  if (outputDir) return outputDir;
-  const outDir = config.build.outDir;
-  return isAbsolute(outDir) ? outDir : resolve(config.root, outDir);
-}
-
 export function sspa(options: SspaOptions): Plugin {
   let config: ResolvedConfig;
-  const fallback = options.fallback ?? DEFAULT_FALLBACK;
-  let wrote = false;
-
-  function writeFromDist(distDir: string) {
-    const templatePath = join(distDir, "index.html");
-    if (!existsSync(templatePath)) return false;
-    const template = normalizeTemplate(readFileSync(templatePath, "utf8"), options.headStyleId);
-    writeSspaShells({
-      ...options,
-      fallback,
-      distDir,
-      template,
-    });
-    wrote = true;
-    return true;
-  }
 
   return {
     name: "vite-plugin-sspa",
@@ -69,22 +47,49 @@ export function sspa(options: SspaOptions): Plugin {
     configResolved(resolved) {
       config = resolved;
     },
-    generateBundle(_outputOptions, bundle) {
-      if (options.budget?.gzipBytes) {
-        assertGzipBudget(bundle, options.budget);
-      }
-    },
-    writeBundle(outputOptions) {
-      if (wrote) return;
-      writeFromDist(distDirOf(config, outputOptions.dir));
-    },
-    closeBundle() {
-      if (wrote) return;
-      const distDir = distDirOf(config);
-      if (writeFromDist(distDir)) return;
-      throw new Error(
-        `index.html not found in ${distDir}. vite-plugin-sspa must run after Vite writes hashed assets.`,
-      );
+    generateBundle: {
+      // Vite emits its HTML from the regular generateBundle hooks. Render each
+      // output from that fresh template, including rebuilds and write:false.
+      order: "post",
+      handler(_outputOptions, bundle) {
+        if (options.budget?.gzipBytes) assertGzipBudget(bundle, options.budget);
+        const entry = bundle["index.html"];
+        if (entry?.type !== "asset") {
+          this.error("vite-plugin-sspa requires Vite to emit a root index.html entry.");
+        }
+
+        let template = typeof entry.source === "string" ? entry.source : new TextDecoder().decode(entry.source);
+        if (config.base === "./" || config.base === "") {
+          // A fallback can be served at any depth. Anchor known assets at the
+          // deployment mount and leave the consumer's navigation links alone.
+          const mount = new URL(options.origin).pathname.replace(/\/$/, "");
+          template = template.replace(/<(?:script|link|img|source)\b[^>]*>/gi, (tag) =>
+            tag.replace(/(\s(?:src|href)\s*=\s*)(["'])(\.\/[^"']+)\2/gi, (attribute, key, quote, value: string) => {
+              const target = new URL(value, "https://sspa.invalid/");
+              let filename: string;
+              try {
+                filename = decodeURI(target.pathname.slice(1));
+              } catch {
+                return attribute;
+              }
+              const isPublicFile = config.publicDir && config.build.copyPublicDir &&
+                !filename.includes("\0") &&
+                statSync(join(config.publicDir, filename), { throwIfNoEntry: false })?.isFile();
+              if (!Object.hasOwn(bundle, filename) && !isPublicFile) return attribute;
+              return `${key}${quote}${mount}${target.pathname}${target.search}${target.hash}${quote}`;
+            }),
+          );
+        }
+
+        entry.source = template;
+        for (const [fileName, source] of renderSspaShells({ ...options, template })) {
+          if (fileName === "index.html") {
+            entry.source = source;
+          } else {
+            this.emitFile({ type: "asset", fileName, source });
+          }
+        }
+      },
     },
   };
 }
