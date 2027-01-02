@@ -43,6 +43,17 @@ Publish a second preview with one changed public route and changed asset hash. V
 
 **Acceptance.** Two independent builds serve the correct current assets, one saved prior deployment restores cleanly, and the documented plugin version can be installed by a new consumer.
 
+## Implementation and acceptance · 1 January 2027
+
+| Step | Verified result |
+| --- | --- |
+| 1. Route behavior | Fresh HTTP requests returned the route-specific HTML for the three public pages, an empty app shell for the deep app link, and 404 for the unknown page and both missing-asset paths. Public HTML is generated at build time. |
+| 2. Build output | Ten tests passed on Node 20 and Node 24. A fresh Vite 6.4.5 consumer installed the 0.1.1 source tarball. Its two builds each reproduced the six deployment files byte for byte. |
+| 3. Hosted navigation | Chromium 159 checked the public HTML with scripts disabled, client mounting, app navigation, reload, Back and the direct deep link on the disposable Vercel preview. Public HTML required revalidation and content-hashed assets had immutable caching. |
+| 4. Upgrade and rollback | The preview alias moved from release A to B. B served its updated paragraph and new script while still serving the old script. Returning the alias to A restored its original HTML and script. |
+
+The verified distribution is the source-built tarball. An npm release and acceptance on a production consumer require their respective owners. The historic audit above retains its baseline. [Implementation PR](https://github.com/splitintech/vite-plugin-sspa/pull/4) · [Route matrix and repeatable preview procedure](https://github.com/splitintech/vite-plugin-sspa/blob/def1001e8b3a7b13f6a57b3bf03d77235b6d7ff3/examples/hello/PREVIEW.md)
+
 ## Verification
 
 - Exercise rendering, budgets and file emission. `npm test`.
